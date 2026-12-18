@@ -1,1 +1,42 @@
 
+name: Build Timbuktu X APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'timbuktu-x.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extract project
+        run: unzip -q timbuktu-x.zip -d /tmp/timbuktu
+
+      - name: Create Android project
+        run: |
+          flutter create --platforms=android --org com.timbuktux build_app
+          cp -r /tmp/timbuktu/timbuktu_x/lib build_app/
+          cp /tmp/timbuktu/timbuktu_x/pubspec.yaml build_app/
+
+      - name: Build APK
+        run: |
+          cd build_app
+          flutter pub get
+          flutter build apk --release
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Timbuktu-X-APK
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
